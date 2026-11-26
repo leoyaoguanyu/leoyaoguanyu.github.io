@@ -67,6 +67,18 @@ html.theme-animating *{transition:none!important}
 .project h3:hover .heading-anchor,.project h3 .heading-anchor:focus-visible{opacity:1}
 .project h3 .heading-anchor svg{width:15px;height:15px}
 
+/* ---- Deep-link target highlight (evolution #47: the linked card shows itself) ----
+   #38 gave each project a shareable link and #44 auto-opens its details on
+   landing, but the eye still has to find the card among five. Now the card
+   the hash points to gets a brand-blue outline ring (same 3px weight as the
+   keyboard focus ring), so a recruiter opening …/#project-rag-qa sees at
+   once which project the link meant. Pure CSS, no JS, no animation
+   (nothing to gate for reduced-motion users); the ring lasts exactly as
+   long as the hash does, and moving to another link moves it. Dark theme
+   inherits --blue; print drops the ring (paper already shows all details). */
+.project:target{outline:3px solid var(--blue);outline-offset:4px}
+@media print{.project:target{outline:none}}
+
 /* ---- Scroll reveal (evolution #2: staggered entrance on scroll) ---- */
 /* Hidden state only exists under .js, so no-JS users and reduced-motion
    users (JS never adds .js for them) always see the full content. */
