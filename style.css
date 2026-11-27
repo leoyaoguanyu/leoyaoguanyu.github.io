@@ -636,3 +636,31 @@ p {
     backdrop-filter: none;
   }
 }
+
+/* ---- High-contrast preference (evolution #48: honour prefers-contrast: more) ----
+   The site's muted greys, hairline borders and translucent frosted header
+   look refined on a calibrated display but can disappear for readers who
+   need stronger contrast (macOS "Increase Contrast", Windows contrast
+   themes). When the OS asks for more, the palette hardens: secondary text
+   darkens toward the body colour, hairline borders become solid and
+   visible, the focus ring thickens from 3px to 4px, the hero dot-grid
+   texture is dropped, and the scrolled header goes back to a solid
+   background (no translucency, no backdrop blur). The layout, brand
+   colours and default design are untouched — this only applies when the
+   preference is set, and only in the "more" direction. Pure CSS, no JS,
+   no markup change; dark theme gets its own hardened values, print is
+   unaffected. Pattern follows css.dev's prefers-contrast guide
+   ("darken muted text, give controls solid borders, drop see-through
+   backgrounds", https://css.dev/at-rules/prefers-contrast). */
+@media (prefers-contrast: more) {
+  :root { --muted: #3d414d; --line: #9aa0af; }
+  [data-theme="dark"] { --muted: #c6cddb; --line: #4d576c; }
+  a:focus-visible, button:focus-visible, summary:focus-visible { outline-width: 4px; }
+  .hero { background-image: none; }
+  [data-theme="dark"] .hero { background-image: none; }
+  header.scrolled { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .project { border-width: 2px; }
+  .tags span, .tags button { border: 1px solid var(--line); }
+  .filters button { border-color: var(--line); }
+  .details-toggle { border-color: var(--muted); color: var(--ink); }
+}
