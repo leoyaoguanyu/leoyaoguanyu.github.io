@@ -664,3 +664,14 @@ p {
   .filters button { border-color: var(--line); }
   .details-toggle { border-color: var(--muted); color: var(--ink); }
 }
+
+/* ---- 404 page (evolution #50: branded not-found page + sitemap/robots) ----
+   GitHub Pages serves 404.html for any unknown path, so a mistyped or stale
+   link used to land on GitHub's generic 404. The page reuses the site header,
+   hero type and primary button, so it reads as part of the portfolio, and it
+   needs only two small rules of its own: a readable intro line and a row of
+   plain links to the three sections. No JS, no new animation; dark theme,
+   mobile and print all inherit from the shared stylesheet. */
+.not-found p{max-width:470px;font-size:20px;line-height:1.55;color:var(--muted);margin:0}
+.not-found-links{display:flex;gap:28px;flex-wrap:wrap;margin-top:26px;font-size:14px;font-weight:700}
+.not-found-links a{color:var(--blue)}

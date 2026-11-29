@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://leoyaoguanyu.github.io/sitemap.xml
