@@ -675,3 +675,26 @@ p {
 .not-found p{max-width:470px;font-size:20px;line-height:1.55;color:var(--muted);margin:0}
 .not-found-links{display:flex;gap:28px;flex-wrap:wrap;margin-top:26px;font-size:14px;font-weight:700}
 .not-found-links a{color:var(--blue)}
+
+/* ---- Featured badge (evolution #51: label the spotlight project) ----
+   The e-commerce card already gets the full-width flagship slot, but
+   nothing on the card says why it is bigger than the other four — a
+   recruiter scanning the grid has to infer the hierarchy from size
+   alone. Now its visual area carries a small lime "FEATURED" pill next
+   to the category label, so the strongest project is named as the one
+   to open first. The pill reuses the lime accent from the sentiment
+   card (#d9ef7e on #182219), so it reads as part of the palette, not
+   a new colour; it sits in a flex row with the label, so on narrow
+   screens it wraps below instead of colliding. Pure CSS + one span,
+   no JS, no animation, no new font or colour; the dark ink visual
+   keeps the pill legible in both themes, and in print it keeps a
+   1px border so it still reads as a badge on paper. Pattern follows
+   the portfolio "spotlight your single strongest piece" rule ("Choose
+   your single strongest case study or project and spotlight it at
+   the top of the page… put it at the entrance, not in aisle nine",
+   https://hala.is/en/blog/portfolio-one-link) and the featured-project
+   blocks that pair a flagship card with a category badge
+   (https://www.shadcn-ui-blocks.com/blocks/portfolio/portfolio-featured-work-highlights/carousel-of-featured-projects). */
+.visual-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.featured-badge{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;background:#d9ef7e;color:#182219;padding:5px 12px;border-radius:20px;white-space:nowrap}
+@media print{.featured-badge{border:1px solid #111;background:transparent;color:#111}}
