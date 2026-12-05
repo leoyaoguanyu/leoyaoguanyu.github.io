@@ -728,3 +728,18 @@ p {
 @keyframes cmdk-fade{from{opacity:0}}
 @keyframes cmdk-pop{from{opacity:0;transform:translateY(-6px)}}
 @media print{.cmdk-overlay,.cmdk-hint{display:none!important}}
+
+/* ---- Print-only QR code (evolution #53: the paper résumé links back) ----
+   The print stylesheet (#9) already turns the page into a clean paper
+   résumé, but paper had no way back: a recruiter holding the printout
+   had to type the URL to see the projects. The footer now carries a QR
+   code (qr.svg, generated offline from the bare site URL — no tracking
+   parameters, no third-party service) that renders only on paper, next
+   to the printed URL. Screen layout is untouched: the block is
+   display:none outside @media print. The code itself is pure black on
+   white, so the print palette flattening cannot hurt scannability. */
+.print-qr{display:none}
+@media print{
+.print-qr{display:flex;align-items:center;gap:10px}
+.print-qr img{width:84px;height:84px;display:block}
+.print-qr span{font-size:10pt;color:#111}}
