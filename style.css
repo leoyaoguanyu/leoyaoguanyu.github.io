@@ -698,3 +698,33 @@ p {
 .visual-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .featured-badge{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;background:#d9ef7e;color:#182219;padding:5px 12px;border-radius:20px;white-space:nowrap}
 @media print{.featured-badge{border:1px solid #111;background:transparent;color:#111}}
+
+/* ---- Command palette (evolution #52: Cmd/Ctrl+K jump-to-anything panel) ----
+   A keyboard-first palette in the style of developer tools: Cmd+K (or
+   Ctrl+K) opens a search box over the page; typing filters sections,
+   projects and a few actions (theme, copy email, print). The index is
+   built from the live DOM at open time (see script.js), so new projects
+   join automatically. The overlay and the footer hint button are created
+   by script.js, so no-JS visitors never see a dead control. Colours ride
+   the theme variables, so dark mode just works; the open animation only
+   runs when the user has no reduced-motion preference, and print hides
+   everything. */
+.cmdk-overlay{position:fixed;inset:0;z-index:200;background:rgba(10,12,20,.45);display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px}
+.cmdk-overlay[hidden]{display:none}
+.cmdk{width:100%;max-width:560px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 24px 60px rgba(10,12,20,.35);overflow:hidden}
+.cmdk input{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:17px;padding:15px 18px}
+.cmdk input:focus{outline:none;border-bottom-color:var(--blue)}
+.cmdk-list{list-style:none;margin:0;padding:6px;max-height:46vh;overflow:auto}
+.cmdk-list li{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:10px 12px;border-radius:8px;cursor:pointer}
+.cmdk-list li[aria-selected="true"]{background:var(--blue);color:#fff}
+.cmdk-kind{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);flex:none}
+.cmdk-list li[aria-selected="true"] .cmdk-kind{color:#dbe4ff}
+.cmdk-empty{padding:14px 12px;color:var(--muted);cursor:default}
+.cmdk-hint{background:none;border:0;padding:0;color:var(--muted);font-size:12px;cursor:pointer}
+.cmdk-hint:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+@media(prefers-reduced-motion:no-preference){
+.cmdk-overlay{animation:cmdk-fade .15s ease}
+.cmdk{animation:cmdk-pop .15s ease}}
+@keyframes cmdk-fade{from{opacity:0}}
+@keyframes cmdk-pop{from{opacity:0;transform:translateY(-6px)}}
+@media print{.cmdk-overlay,.cmdk-hint{display:none!important}}

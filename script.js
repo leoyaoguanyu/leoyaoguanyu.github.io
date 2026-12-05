@@ -806,3 +806,211 @@ function openProjectFromHash() {
 }
 openProjectFromHash();
 window.addEventListener('hashchange', openProjectFromHash);
+
+// Command palette (evolution #52): Cmd+K (Windows: Ctrl+K) opens a
+// jump-to-anything panel — type to filter the site's sections and
+// project cards plus a few actions (toggle theme, copy email, print
+// résumé, open GitHub/LinkedIn). The index is rebuilt from the live DOM
+// every time the panel opens, so a project added to the HTML joins the
+// palette with no list to maintain. The overlay and the footer hint
+// button are created here, following the print-button pattern (#37), so
+// no-JS visitors never meet a dead control. Keyboard model follows the
+// ARIA combobox pattern: arrows move the active option, Enter runs it,
+// Esc closes; the result count is announced through a polite live
+// region. Reduced-motion users get the same panel with no open
+// animation (the CSS gate handles that), and focus returns to wherever
+// it was when the panel closes.
+const cmdkOverlay = document.createElement('div');
+cmdkOverlay.className = 'cmdk-overlay';
+cmdkOverlay.hidden = true;
+cmdkOverlay.innerHTML =
+  '<div class="cmdk" role="dialog" aria-modal="true" aria-label="Jump to a section, project or action">' +
+  '<input id="cmdk-input" type="text" role="combobox" aria-expanded="true" ' +
+  'aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" ' +
+  'placeholder="Jump to a project, section or action\u2026">' +
+  '<ul class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></ul>' +
+  '<p class="cmdk-status sr-only" role="status"></p></div>';
+document.body.appendChild(cmdkOverlay);
+const cmdkInput = cmdkOverlay.querySelector('#cmdk-input');
+const cmdkList = cmdkOverlay.querySelector('#cmdk-list');
+const cmdkStatus = cmdkOverlay.querySelector('.cmdk-status');
+let cmdkEntries = [];
+let cmdkVisible = [];
+let cmdkActive = 0;
+let cmdkLastFocus = null;
+
+function buildCmdkEntries() {
+  const entries = [];
+  const sectionNames = { work: 'Selected work', about: 'About Leo', contact: 'Contact' };
+  document.querySelectorAll('header nav a[href^="#"]').forEach(link => {
+    const hash = link.getAttribute('href');
+    entries.push({
+      title: sectionNames[hash.slice(1)] || link.textContent.trim(),
+      kind: 'Section',
+      keywords: 'go to section ' + hash.slice(1),
+      run: () => cmdkGoTo(hash)
+    });
+  });
+  document.querySelectorAll('.project').forEach(card => {
+    const heading = card.querySelector('h3');
+    const tags = [...card.querySelectorAll('.tags > *')]
+      .map(el => el.textContent.trim()).join(' ');
+    entries.push({
+      title: heading ? heading.textContent.trim() : card.id,
+      kind: 'Project',
+      keywords: tags + ' ' + (card.dataset.category || ''),
+      run: () => cmdkGoTo('#' + card.id)
+    });
+  });
+  entries.push({
+    title: 'Toggle dark / light theme', kind: 'Action',
+    keywords: 'dark light mode theme night day',
+    run: () => themeToggle.click()
+  });
+  if (copyBtn) {
+    entries.push({
+      title: 'Copy email address', kind: 'Action',
+      keywords: 'email copy contact yaoguanyuleo@gmail.com',
+      run: () => copyBtn.click()
+    });
+  }
+  entries.push({
+    title: 'Print r\u00e9sum\u00e9', kind: 'Action',
+    keywords: 'print resume cv paper pdf',
+    run: () => window.print()
+  });
+  entries.push({
+    title: 'Open GitHub profile', kind: 'Link',
+    keywords: 'github code repositories external',
+    run: () => window.open('https://github.com/leoyaoguanyu', '_blank', 'noopener')
+  });
+  entries.push({
+    title: 'Open LinkedIn profile', kind: 'Link',
+    keywords: 'linkedin connect external',
+    run: () => window.open('https://www.linkedin.com/in/guanyu-yao', '_blank', 'noopener')
+  });
+  return entries;
+}
+
+function cmdkGoTo(hash) {
+  if (window.location.hash === hash) {
+    const target = document.querySelector(hash);
+    if (target) target.scrollIntoView();
+    openProjectFromHash();
+  } else {
+    window.location.hash = hash;
+  }
+}
+
+function paintCmdkActive() {
+  [...cmdkList.children].forEach((item, i) => {
+    item.setAttribute('aria-selected', String(i === cmdkActive));
+  });
+  if (cmdkVisible.length > 0) {
+    cmdkInput.setAttribute('aria-activedescendant', 'cmdk-opt-' + cmdkActive);
+    const activeEl = cmdkList.children[cmdkActive];
+    if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+  } else {
+    cmdkInput.removeAttribute('aria-activedescendant');
+  }
+}
+
+function renderCmdk() {
+  const query = cmdkInput.value.trim().toLowerCase();
+  cmdkVisible = cmdkEntries.filter(entry =>
+    !query || (entry.title + ' ' + entry.keywords).toLowerCase().includes(query));
+  cmdkActive = 0;
+  cmdkList.innerHTML = '';
+  if (cmdkVisible.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'cmdk-empty';
+    empty.textContent = 'No results for "' + cmdkInput.value.trim() + '"';
+    cmdkList.appendChild(empty);
+  } else {
+    cmdkVisible.forEach((entry, i) => {
+      const item = document.createElement('li');
+      item.id = 'cmdk-opt-' + i;
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', String(i === cmdkActive));
+      const label = document.createElement('span');
+      label.textContent = entry.title;
+      const kind = document.createElement('span');
+      kind.className = 'cmdk-kind';
+      kind.textContent = entry.kind;
+      item.append(label, kind);
+      item.addEventListener('click', () => cmdkRun(i));
+      item.addEventListener('mousemove', () => {
+        if (cmdkActive !== i) { cmdkActive = i; paintCmdkActive(); }
+      });
+      cmdkList.appendChild(item);
+    });
+  }
+  cmdkStatus.textContent = cmdkVisible.length +
+    (cmdkVisible.length === 1 ? ' result' : ' results');
+  paintCmdkActive();
+}
+
+function openCmdk() {
+  cmdkEntries = buildCmdkEntries();
+  cmdkLastFocus = document.activeElement;
+  cmdkOverlay.hidden = false;
+  document.body.style.overflow = 'hidden';
+  cmdkInput.value = '';
+  renderCmdk();
+  cmdkInput.focus();
+}
+
+function closeCmdk() {
+  cmdkOverlay.hidden = true;
+  document.body.style.overflow = '';
+  if (cmdkLastFocus && typeof cmdkLastFocus.focus === 'function') {
+    cmdkLastFocus.focus();
+  }
+}
+
+function cmdkRun(index) {
+  const entry = cmdkVisible[index];
+  if (!entry) return;
+  closeCmdk();
+  entry.run();
+}
+
+cmdkInput.addEventListener('input', renderCmdk);
+cmdkOverlay.addEventListener('keydown', event => {
+  if (event.key === 'Escape') { event.preventDefault(); closeCmdk(); return; }
+  if (event.key === 'Tab') { event.preventDefault(); cmdkInput.focus(); return; }
+  if (cmdkVisible.length === 0) return;
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    cmdkActive = (cmdkActive + step + cmdkVisible.length) % cmdkVisible.length;
+    paintCmdkActive();
+  } else if (event.key === 'Home') {
+    event.preventDefault(); cmdkActive = 0; paintCmdkActive();
+  } else if (event.key === 'End') {
+    event.preventDefault(); cmdkActive = cmdkVisible.length - 1; paintCmdkActive();
+  } else if (event.key === 'Enter') {
+    event.preventDefault(); cmdkRun(cmdkActive);
+  }
+});
+cmdkOverlay.addEventListener('click', event => {
+  if (event.target === cmdkOverlay) closeCmdk();
+});
+document.addEventListener('keydown', event => {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    if (cmdkOverlay.hidden) openCmdk(); else closeCmdk();
+  }
+});
+// Footer hint: on touch devices there is no Cmd+K, so the hint doubles
+// as a button that opens the same panel.
+const cmdkFooter = document.querySelector('footer');
+if (cmdkFooter) {
+  const hint = document.createElement('button');
+  hint.type = 'button';
+  hint.className = 'cmdk-hint';
+  hint.textContent = 'Press \u2318K to jump anywhere';
+  hint.setAttribute('aria-label', 'Open the jump-to panel (Cmd+K)');
+  hint.addEventListener('click', openCmdk);
+  cmdkFooter.appendChild(hint);
+}
